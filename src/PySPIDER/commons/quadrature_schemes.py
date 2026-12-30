@@ -490,7 +490,8 @@ def moment_matched_quad_weights(
     degree : int, optional
         Polynomial degree to match. For n nodes it defaults to
         min(3*n//4, max(15, n//2)): 9, 15, 20 and 40 for 12, 20, 40 and
-        80 nodes. This is a starting point to tune; see Notes.
+        80 nodes. This is a starting point to tune; see Notes. Values above
+        n-1 are reduced to n-1.
 
     Returns
     -------
@@ -553,6 +554,9 @@ def moment_matched_quad_weights(
     if degree is None:
         # Below M - 1, so that windows cut from a larger grid tolerate noise.
         degree = min(3 * M // 4, max(15, M // 2))
+    else:
+        # M nodes can match at most M moments (degrees 0 through M - 1).
+        degree = min(degree, M - 1)
 
     V = chebvander(nodes, degree)
     mu = _compute_moments(a, b, degree, weight=weight, axis=axis)

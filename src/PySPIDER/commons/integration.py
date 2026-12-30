@@ -421,7 +421,8 @@ def int_arr(arr, schemes_and_options=None, weight=None, *, domain_local_weight=F
     Choosing ``degree``: the two truncated rules and ``moment-matching`` need
     this value tuned empirically. For n samples along the axis, omitting it or
     passing None uses min(3*n//4, max(15, n//2)), which gives 9, 15, 20 and 40
-    for 12, 20, 40 and 80 samples. Treat that as a starting point. A higher
+    for 12, 20, 40 and 80 samples. Values above n-1 are reduced to n-1.
+    Treat the default as a starting point. A higher
     degree captures sharper features but amplifies noise and rounding errors,
     most of all in windows near the edge of a Chebyshev grid. A lower degree
     resists noise but resolves less detail. Try a few values and check that
