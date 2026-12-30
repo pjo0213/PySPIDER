@@ -397,8 +397,8 @@ def int_arr(arr, schemes_and_options=None, weight=None, *, domain_local_weight=F
       that axis, assuming a full Lobatto grid. For a smaller interval,
       supply ``nodes`` or the parent ``num_nodes``. The retained node count
       must match the samples; coordinates are not inferred from data values.
-      Optional ``degree`` selects the polynomial degree to match; by default,
-      it is the retained sample count minus one.
+      Optional ``degree`` selects the polynomial degree to match; see
+      "Choosing ``degree``" below for the default and how to tune it.
     - ``truncated-cg-grid``: optional ``interval`` (default [-1, 1]) and
       either explicit retained ``nodes`` or ``num_nodes``, the total node
       count of the parent Gauss grid on [-1, 1]. With ``num_nodes``,
@@ -408,18 +408,27 @@ def int_arr(arr, schemes_and_options=None, weight=None, *, domain_local_weight=F
       that axis, assuming a full Gauss grid. For a smaller interval,
       supply ``nodes`` or the parent ``num_nodes``. The retained node count
       must match the samples; coordinates are not inferred from data values.
-      Optional ``degree`` selects the polynomial degree to match; by default,
-      it is the retained sample count minus one.
+      Optional ``degree`` selects the polynomial degree to match; see
+      "Choosing ``degree``" below for the default and how to tune it.
     - ``moment-matching``: requires explicit ``nodes`` and ``interval``.
       Uses the supplied coordinates directly unless domain_local_weight
       is True. Optional ``degree`` selects the polynomial degree to match;
-      omitting it or passing None uses the sample count minus one. The option
+      see "Choosing ``degree``" below for the default. The option
       is forwarded to ``moment_matched_quad_weights`` in either coordinate
       mode. For example, degree=2 asks the solver to reproduce the integrals
       of 1, x, and x**2 (or 1, s, and s**2 in the local coordinate mode).
-      A lower degree can make the calculation less sensitive to rounding
-      errors, but no longer asks it to reproduce higher-power polynomial
-      integrals. Check accuracy for the chosen nodes and degree.
+
+    Choosing ``degree``: the two truncated rules and ``moment-matching`` need
+    this value tuned empirically. For n samples along the axis, omitting it or
+    passing None uses min(3*n//4, max(15, n//2)), which gives 9, 15, 20 and 40
+    for 12, 20, 40 and 80 samples. Treat that as a starting point. A higher
+    degree captures sharper features but amplifies noise and rounding errors,
+    most of all in windows near the edge of a Chebyshev grid. A lower degree
+    resists noise but resolves less detail. Try a few values and check that
+    the integrals or recovered coefficients stay steady. The default suits
+    SPIDER weights, which vanish smoothly at the window ends; without a weight,
+    or with more than about 100 samples and a low weight exponent m, it can
+    still amplify noise strongly, so choose a lower degree.
 
     Every handler reduces the current leading array axis. Scheme keys and
     weight-axis indices refer to the original array axes: after axis 0 is

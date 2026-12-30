@@ -103,6 +103,11 @@ class SRDataset(AbstractDataset):
     example's raw result by ``(1 / cg_res)**2``; the time integral already
     includes its physical interval. Weight derivatives use physical support
     half-widths independently of this conversion.
+
+    ``degree`` for the truncated rules and ``moment-matching`` needs empirical
+    tuning: see ``int_arr`` for the default, and check that the recovered
+    coefficients stay steady when it changes. Set it per axis, for example
+    ``schemes_and_options={2: {'truncated-cg-grid': {'degree': 12}}}``.
     """
 
     # array of particle positions (particle, spatial index, time)

@@ -488,7 +488,9 @@ def moment_matched_quad_weights(
     axis : int, optional
         Axis of ``weight`` to use.
     degree : int, optional
-        Polynomial degree to match; defaults to len(nodes) - 1.
+        Polynomial degree to match. For n nodes it defaults to
+        min(3*n//4, max(15, n//2)): 9, 15, 20 and 40 for 12, 20, 40 and
+        80 nodes. This is a starting point to tune; see Notes.
 
     Returns
     -------
@@ -509,12 +511,20 @@ def moment_matched_quad_weights(
     omit ``weight.scale``. When combining axis weights yourself, multiply
     the final sum by that scale once. ``int_arr`` does this automatically.
 
-    Callers should select degree and check convergence for their data.
+    ``degree`` needs empirical tuning. A higher degree captures sharper
+    features but amplifies noise and rounding errors; a lower degree resists
+    noise but resolves less detail. Try a few values and check that the
+    integrals, or the coefficients recovered from them, stay steady.
+    Degrees near len(nodes)-1 are especially sensitive for nodes cut from
+    near the edge of a larger Chebyshev grid. The default suits weights that
+    vanish smoothly at the interval ends, as SPIDER weights do. With no
+    weight, or with more than about 100 nodes and a low weight exponent m,
+    it can still amplify noise strongly, so choose a lower degree.
 
     Examples
     --------
-    Match degree two on four irregular nodes. This deliberately uses
-    a lower degree than len(nodes)-1:
+    Match degree two on four irregular nodes, rather than using the
+    default degree three:
 
     >>> nodes = np.array([-1.0, -0.4, 0.2, 1.0])
     >>> weights = moment_matched_quad_weights(nodes, -1.0, 1.0, degree=2)
@@ -541,7 +551,8 @@ def moment_matched_quad_weights(
         raise ValueError("moment_matched_quad_weights requires at least two nodes (degree >= 1).")
 
     if degree is None:
-        degree = M - 1
+        # Below M - 1, so that windows cut from a larger grid tolerate noise.
+        degree = min(3 * M // 4, max(15, M // 2))
 
     V = chebvander(nodes, degree)
     mu = _compute_moments(a, b, degree, weight=weight, axis=axis)

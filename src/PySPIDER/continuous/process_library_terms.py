@@ -25,6 +25,11 @@ class SRDataset(AbstractDataset):
     use the physical support half-width even if the rule integrates over an
     explicitly supplied reference interval.
 
+    ``degree`` for the truncated rules and ``moment-matching`` needs empirical
+    tuning: see ``int_arr`` for the default, and check that the recovered
+    coefficients stay steady when it changes. Set it per axis, for example
+    ``schemes_and_options={0: {'truncated-cg-grid': {'degree': 16}}}``.
+
     Examples
     --------
     Integrate the constant term with a constant weight on a full Lobatto axis

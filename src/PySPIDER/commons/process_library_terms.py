@@ -380,8 +380,12 @@ class AbstractDataset(object): # template for structure of all data associated w
     # n_dimensions whose entries are 1-D arrays matching data shape along
     # that axis (physical sample locations), or None (axis stays uniform
     # via dxs[i]). Set at construction; FinDiff uses the coordinate array
-    # on that axis. Quadrature scheme choice stays in schemes_and_options;
-    # scheme handlers validate that the samples match what the rule assumes.
+    # on that axis. Quadrature scheme choice stays in schemes_and_options.
+    # Setting grids does not select a rule: an axis without one uses
+    # trapezoidal, which ignores these coordinates and assumes uniform samples.
+    # The full clenshaw-curtis and chebyshev-gauss rules check that the samples
+    # match their nodes; choosing a rule that suits the samples is otherwise
+    # up to the caller.
     grids: list = None
     weight_dxs: list[float] = None
     scalar_weights: list[Weight] = None
@@ -434,7 +438,7 @@ class AbstractDataset(object): # template for structure of all data associated w
             raise ValueError(f"grids[{axis}] must be finite")
         if np.any(np.diff(coords) == 0):
             raise ValueError(
-                f"grids[{axis}] must be strictly monotonic (no repeated nodes)"
+                f"grids[{axis}] must not repeat a node in adjacent positions"
             )
         return coords
 
