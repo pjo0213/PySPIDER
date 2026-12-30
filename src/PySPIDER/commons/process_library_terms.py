@@ -367,7 +367,7 @@ def parallel_domain_task(domain):
 @dataclass(kw_only=True)
 class AbstractDataset(object): # template for structure of all data associated with a given sparse regression dataset
     world_size: list[float] # linear dimensions of dataset in physical units (spatial + time)
-    data_dict: dict[str, np.ndarray] # observable name -> sampled field array
+    data_dict: dict[str, np.ndarray] # observable name -> sampled field array (discrete: particle array)
     observables: list[Observable]  # list of observables
     # storage of computed quantities: (prim, domains) [not dims] -> array
     cache_primes: bool = True # whether the field_dict is used
@@ -377,7 +377,7 @@ class AbstractDataset(object): # template for structure of all data associated w
     dxs: list[float] = None # uniform sample spacing per axis (FinDiff / uniform coords only)
     
     # Optional per-axis sample coordinates. None, or a list of length
-    # n_dimensions whose entries are 1-D arrays matching data shape along
+    # n_dimensions whose entries are 1-D arrays matching the sample count along
     # that axis (physical sample locations), or None (axis stays uniform
     # via dxs[i]). Set at construction; FinDiff uses the coordinate array
     # on that axis. Quadrature scheme choice stays in schemes_and_options.
@@ -456,7 +456,7 @@ class AbstractDataset(object): # template for structure of all data associated w
             self.grids[i] = self._coerce_grid_coords(i, g)
 
     def _weight_dxs_for_domain(self, domain: IntegrationDomain) -> list[float]:
-        """Positive physical support half-widths for domain-local weights."""
+        """Physical support half-widths for domain-local weights (0 on a one-sample axis)."""
         return self._quadrature_for_domain(domain)[1]
 
     def _quadrature_for_domain(self, domain: IntegrationDomain) -> tuple[dict, list[float]]:
