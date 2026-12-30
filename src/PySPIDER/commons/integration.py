@@ -426,10 +426,13 @@ def int_arr(arr, schemes_and_options=None, weight=None, *, domain_local_weight=F
     degree captures sharper features but amplifies noise and rounding errors,
     most of all in windows near the edge of a Chebyshev grid. A lower degree
     resists noise but resolves less detail. Try a few values and check that
-    the integrals or recovered coefficients stay steady. The default suits
-    SPIDER weights, which vanish smoothly at the window ends; without a weight,
-    or with more than about 100 samples and a low weight exponent m, it can
-    still amplify noise strongly, so choose a lower degree.
+    the integrals or recovered coefficients stay steady. The default works
+    best with SPIDER weights, which vanish smoothly at the window ends. In
+    windows near a grid edge, it can still amplify noise strongly for a low
+    weight exponent m (about 6 or less), even with only 20 samples and
+    especially when the weight is differentiated (k > 0). Above about 100
+    samples, somewhat larger m can be affected too. In these cases, or without
+    a weight, choose a lower degree.
 
     Every handler reduces the current leading array axis. Scheme keys and
     weight-axis indices refer to the original array axes: after axis 0 is

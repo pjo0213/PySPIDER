@@ -517,10 +517,13 @@ def moment_matched_quad_weights(
     noise but resolves less detail. Try a few values and check that the
     integrals, or the coefficients recovered from them, stay steady.
     Degrees near len(nodes)-1 are especially sensitive for nodes cut from
-    near the edge of a larger Chebyshev grid. The default suits weights that
-    vanish smoothly at the interval ends, as SPIDER weights do. With no
-    weight, or with more than about 100 nodes and a low weight exponent m,
-    it can still amplify noise strongly, so choose a lower degree.
+    near the edge of a larger Chebyshev grid. The default works best with
+    weights that vanish smoothly at the interval ends, as SPIDER weights do.
+    In windows near a grid edge, it can still amplify noise strongly for a
+    low weight exponent m (about 6 or less), even with only 20 nodes and
+    especially when the weight is differentiated (k > 0). Above about 100
+    nodes, somewhat larger m can be affected too. In these cases, or with no
+    weight, choose a lower degree.
 
     Examples
     --------
