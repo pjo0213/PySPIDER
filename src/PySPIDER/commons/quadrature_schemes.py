@@ -162,7 +162,8 @@ def _mapped_lobatto_reference_degree(nodes: np.ndarray, a: float, b: float) -> O
     """
     Return N when nodes are a full Chebyshev-Lobatto grid affinely mapped onto [a, b].
 
-    Accepts ascending or descending node orderings.
+    Accepts ascending or descending node orderings. Nodes may be off by up to
+    1e-6 of the interval length, which allows for single-precision grids.
     Returns None when the nodes do not match a full mapped Chebyshev-Lobatto grid.
     """
     nodes = np.asarray(nodes, dtype=float)
@@ -171,9 +172,9 @@ def _mapped_lobatto_reference_degree(nodes: np.ndarray, a: float, b: float) -> O
     _validate_interval(a, b)
     N = nodes.shape[0] - 1
     expected = mapped_chebyshev_nodes(N + 1, a, b)
-    if np.allclose(nodes, expected, rtol=0, atol=1e-12):
+    if np.allclose(nodes, expected, rtol=0, atol=1e-6 * (b - a)):
         return N
-    if np.allclose(nodes, expected[::-1], rtol=0, atol=1e-12):
+    if np.allclose(nodes, expected[::-1], rtol=0, atol=1e-6 * (b - a)):
         return N
     return None
 
@@ -181,7 +182,8 @@ def _mapped_gauss_reference_degree(nodes: np.ndarray, a: float, b: float) -> Opt
     """
     Return the node count for a full Chebyshev-Gauss grid mapped onto [a, b].
 
-    Accepts ascending or descending node orderings.
+    Accepts ascending or descending node orderings. Nodes may be off by up to
+    1e-6 of the interval length, which allows for single-precision grids.
     Returns None when the nodes do not match a full mapped Chebyshev-Gauss grid.
     """
     nodes = np.asarray(nodes, dtype=float)
@@ -190,9 +192,9 @@ def _mapped_gauss_reference_degree(nodes: np.ndarray, a: float, b: float) -> Opt
     _validate_interval(a, b)
     n = nodes.shape[0]
     expected = mapped_chebyshev_gauss_nodes(n, a, b)
-    if np.allclose(nodes, expected, rtol=0, atol=1e-12):
+    if np.allclose(nodes, expected, rtol=0, atol=1e-6 * (b - a)):
         return n
-    if np.allclose(nodes, expected[::-1], rtol=0, atol=1e-12):
+    if np.allclose(nodes, expected[::-1], rtol=0, atol=1e-6 * (b - a)):
         return n
     return None
 

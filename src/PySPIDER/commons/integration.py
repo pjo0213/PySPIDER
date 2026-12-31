@@ -101,7 +101,7 @@ def _clenshaw_curtis(arr, opts, weight=None, axis=0, domain_local_weight=False):
     # Weights already match mapped_chebyshev_nodes. Flip only if the
     # caller passed descending Lobatto nodes.
     expected_asc = mapped_chebyshev_nodes(n, a, b)
-    if np.allclose(nodes, expected_asc[::-1], rtol=0, atol=1e-12):
+    if np.allclose(nodes, expected_asc[::-1], rtol=0, atol=1e-6 * (b - a)):
         qw = qw[::-1]
     return _dot(_axis_scale(weight, axis) * qw, arr)
 
@@ -124,7 +124,7 @@ def _chebyshev_gauss(arr, opts, weight=None, axis=0, domain_local_weight=False):
     # Weights already match mapped_chebyshev_gauss_nodes. Flip only if the
     # caller passed descending Gauss nodes.
     expected_asc = mapped_chebyshev_gauss_nodes(nodes.shape[0], a, b)
-    if np.allclose(nodes, expected_asc[::-1], rtol=0, atol=1e-12):
+    if np.allclose(nodes, expected_asc[::-1], rtol=0, atol=1e-6 * (b - a)):
         qw = qw[::-1]
     return _dot(_axis_scale(weight, axis) * qw, arr)
 
@@ -312,6 +312,7 @@ def int_arr(arr, schemes_and_options=None, weight=None, *, domain_local_weight=F
       including both endpoints. Optional ``interval`` defaults to [-1, 1].
       Optional ``nodes`` must match the full Lobatto grid mapped onto that
       interval, in ascending or descending order, with one node per sample.
+      Nodes may be off by up to 1e-6 of the interval length.
       Without ``nodes``, the function generates that grid using the interval
       and the sample count along the axis; the data must already be sampled
       there. Includes the integration Jacobian (b-a)/2. With ``weight=``,
@@ -320,6 +321,7 @@ def int_arr(arr, schemes_and_options=None, weight=None, *, domain_local_weight=F
       excluding both endpoints. Optional ``interval`` defaults to [-1, 1].
       Optional ``nodes`` must match the full Gauss grid mapped onto that
       interval, in ascending or descending order, with one node per sample.
+      Nodes may be off by up to 1e-6 of the interval length.
       Without ``nodes``, the function generates that grid using the interval
       and the sample count along the axis; the data must already be sampled
       there. Includes the integration Jacobian (b-a)/2. With ``weight=``,
