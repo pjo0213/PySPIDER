@@ -104,10 +104,22 @@ class SRDataset(AbstractDataset):
     includes its physical interval. Weight derivatives use physical support
     half-widths independently of this conversion.
 
-    ``degree`` for ``moment-matching`` needs empirical tuning: see ``int_arr``
-    for the default, and check that the recovered coefficients stay steady
-    when it changes. Set it per axis, for example
+    Try a few values of ``degree`` for ``moment-matching`` and check that the
+    recovered coefficients stay steady, for example
     ``schemes_and_options={2: {'moment-matching': {'degree': 12}}}``.
+    See ``int_arr`` for the default.
+
+    Particle data must be real. The imaginary part of complex values is
+    discarded with only a NumPy warning, although ``int_arr`` accepts them.
+
+    Not all mistakes are caught. Snapshot times must be in order and match the
+    frames, and most misspelled options, such as ``degre``, are ignored
+    without an error.
+
+    For the full Lobatto and Gauss rules, or if you specify ``nodes``, the
+    snapshot times must match the rule's nodes to within 1e-6 of the window
+    length. Single-precision times can fail this check in small windows. For
+    ``moment-matching``, leave out ``nodes`` to use the window's own times.
     """
 
     # array of particle positions (particle, spatial index, time)

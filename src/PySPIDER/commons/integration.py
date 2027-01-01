@@ -234,8 +234,7 @@ def int_arr(arr, schemes_and_options=None, weight=None, *, domain_local_weight=F
     arr : array_like
         Real or complex sampled function values. Each axis must correspond to the nodes of
         its selected rule, in the same order. Selecting a rule does not
-        resample the data. When passing ``weight=``, supply values that have
-        not already been multiplied by that weight.
+        resample the data.
     schemes_and_options : dict, optional
         Map original array-axis indices to scheme names or one-entry dicts
         ``{scheme_name: options_dict}``. For example, ``{0: "clenshaw-curtis"}``
@@ -254,18 +253,11 @@ def int_arr(arr, schemes_and_options=None, weight=None, *, domain_local_weight=F
         (once overall). Do not also multiply ``arr`` by the weight.
         Omitting ``weight`` or passing None integrates the supplied values
         without applying an additional weight function.
-        ``Weight.dxs`` stores physical support half-widths used to scale
-        derivatives of the weight. For the mapping from [-1, 1] onto a
-        physical interval [a, b], the half-width H = (b-a)/2 is also the
-        integration Jacobian: dx = H*ds. The quadrature routines compute
-        this factor from ``interval``, not from ``Weight.dxs``. The values
-        should agree when both describe the same physical interval.
-        ``Weight.dxs`` does not specify sample spacing and is distinct from
-        the ``dxs`` argument below. The trapezoidal scheme does not apply
-        this integration Jacobian.
-        Do not pass ``weight=`` when calling ``int_arr(arr, dxs)`` or
-        ``int_arr(arr, dxs=dxs)``. For those calls, multiply the weight into
-        ``arr`` beforehand.
+        ``Weight.dxs`` stores physical support half-widths, H = (b-a)/2 on
+        [a, b], used to scale derivatives of the weight. It is not the sample
+        spacing and is distinct from the ``dxs`` argument below. The
+        integration Jacobian (dx = H*ds) comes from ``interval`` instead, so
+        the two should agree.
     domain_local_weight : bool, optional
         For moment matching, choose which coordinate is the argument of each
         weight polynomial W. With the default False, integrate W(x)*f(x)
@@ -273,17 +265,18 @@ def int_arr(arr, schemes_and_options=None, weight=None, *, domain_local_weight=F
         With True, use W(s)*f(x), where
         ``s = (x - (a+b)/2) / H`` and ``H = (b-a)/2``. Thus, on [2, 6],
         W(s) means W((x-4)/2), not W(x). The interval must have a < b.
-        The nodes are shifted and rescaled from [a, b] to [-1, 1] internally,
-        and the quadrature weights are multiplied by H to account for dx = H*ds.
-        ``Weight.dxs`` must already contain the physical half-widths for
-        correct derivative scaling; setting ``domain_local_weight=True``
-        does not update ``Weight.dxs``.
+        The nodes are rescaled from [a, b] to [-1, 1] internally, and the
+        result includes the factor H from dx = H*ds.
+        Set it to True whenever the nodes are not already in [-1, 1], since
+        the calculation can be inaccurate otherwise. With a weight, remember
+        that this also changes W(x) to W(s).
+        ``Weight.dxs`` is not updated, so it must already contain the
+        physical half-widths.
 
-        Full Clenshaw-Curtis and Gauss rules always use W(s), regardless
-        of ``domain_local_weight``. The trapezoidal scheme always samples W
-        at equally spaced reference coordinates s in [-1, 1] and also ignores
-        ``domain_local_weight``. SRDataset passes ``domain_local_weight=True``
-        to map its boundary-vanishing weights onto each integration subdomain.
+        The other rules ignore this option and always use W(s); the
+        trapezoidal scheme samples it at equally spaced s in [-1, 1].
+        SRDataset passes ``domain_local_weight=True`` to map its
+        boundary-vanishing weights onto each integration subdomain.
     dxs : sequence of numbers, optional
         Select the older trapezoidal calling convention. Supply one entry
         per array axis: its length controls how many axes are reduced.
@@ -304,10 +297,8 @@ def int_arr(arr, schemes_and_options=None, weight=None, *, domain_local_weight=F
     -----
     Available schemes and their options:
 
-    - ``trapezoidal``: no options. Uses a spacing of 1 between consecutive
-      array entries, ignoring their actual physical spacing, even in the
-      scheme-dict calling convention. Does not use supplied coordinates or
-      multiply by physical spacings.
+    - ``trapezoidal``: no options. Always uses a spacing of 1 between
+      consecutive array entries, whatever their physical spacing.
     - ``clenshaw-curtis``: Clenshaw-Curtis weights on a full Lobatto grid,
       including both endpoints. Optional ``interval`` defaults to [-1, 1].
       Optional ``nodes`` must match the full Lobatto grid mapped onto that
@@ -318,42 +309,33 @@ def int_arr(arr, schemes_and_options=None, weight=None, *, domain_local_weight=F
       there. Includes the integration Jacobian (b-a)/2. With ``weight=``,
       integrates W(s)*f(x), where s maps the interval onto [-1, 1].
     - ``chebyshev-gauss``: Fejer-I weights on a full Chebyshev-Gauss grid,
-      excluding both endpoints. Optional ``interval`` defaults to [-1, 1].
-      Optional ``nodes`` must match the full Gauss grid mapped onto that
-      interval, in ascending or descending order, with one node per sample.
-      Nodes may be off by up to 1e-6 of the interval length.
-      Without ``nodes``, the function generates that grid using the interval
-      and the sample count along the axis; the data must already be sampled
-      there. Includes the integration Jacobian (b-a)/2. With ``weight=``,
-      integrates W(s)*f(x), where s maps the interval onto [-1, 1].
+      excluding both endpoints. Otherwise the same as ``clenshaw-curtis``,
+      with ``nodes`` matching the full Gauss grid.
     - ``moment-matching``: for any other nonuniform samples, including part
       of a Chebyshev grid. Requires explicit ``nodes`` and ``interval``.
       Uses the supplied coordinates directly unless domain_local_weight
       is True. Optional ``degree`` selects the polynomial degree to match;
-      see "Choosing ``degree``" below for the default. The option
-      is forwarded to ``moment_matched_quad_weights`` in either coordinate
-      mode. For example, degree=2 asks the solver to reproduce the integrals
-      of 1, x, and x**2 (or 1, s, and s**2 in the local coordinate mode).
+      see "Choosing ``degree``" below for the default. For example, degree=2
+      asks the solver to reproduce the integrals of 1, x, and x**2 (or 1, s,
+      and s**2 if domain_local_weight is True).
 
-    Choosing ``degree``: ``moment-matching`` needs this value tuned
-    empirically. For n samples along the axis, omitting it or passing None
-    uses min(3*n//4, max(15, n//2)), which gives 9, 15, 20 and 40 for 12, 20,
-    40 and 80 samples. Values above n-1 are reduced to n-1.
-    Treat the default as a starting point. A higher
-    degree captures sharper features but amplifies noise and rounding errors,
-    most of all in windows near the edge of a Chebyshev grid. A lower degree
-    resists noise but resolves less detail. Try a few values and check that
-    the integrals or recovered coefficients stay steady. The default works
-    best with SPIDER weights, which vanish smoothly at the window ends. In
-    windows near a grid edge, it can still amplify noise strongly for a low
-    weight exponent m (about 6 or less), even with only 20 samples and
-    especially when the weight is differentiated (k > 0). Above about 100
-    samples, somewhat larger m can be affected too. In these cases, or without
-    a weight, choose a lower degree.
+    Not all mistakes are caught. Nodes must be listed in the same order as the
+    samples, and most misspelled options, such as ``degre``, are ignored
+    without an error.
 
-    Every handler reduces the current leading array axis. Scheme keys and
-    weight-axis indices refer to the original array axes: after axis 0 is
-    removed, original axis 1 is the new leading axis, and so on.
+    Choosing ``degree``: this needs to be tuned empirically. For n samples
+    along the axis, the default is min(3*n//4, max(15, n//2)), which gives 9,
+    15, 20 and 40 for 12, 20, 40 and 80 samples. Values above n-1 are reduced
+    to n-1. A higher degree captures sharper features but amplifies noise and
+    rounding errors, most of all in windows near the edge of a Chebyshev grid.
+    A lower degree resists noise but resolves less detail. Try a few values
+    and check that the integrals or recovered coefficients stay steady.
+
+    The default works best with SPIDER weights, which vanish smoothly at the
+    window ends. Choose a lower degree without a weight, or near a grid edge
+    with a low weight exponent m (about 6 or less), even with only 20 samples
+    and especially when the weight is differentiated (k > 0). Above about 100
+    samples, somewhat larger m can be affected too.
 
     Examples
     --------

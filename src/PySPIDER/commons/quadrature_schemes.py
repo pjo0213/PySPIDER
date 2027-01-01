@@ -424,18 +424,11 @@ def moment_matched_quad_weights(
     omit ``weight.scale``. When combining axis weights yourself, multiply
     the final sum by that scale once. ``int_arr`` does this automatically.
 
-    ``degree`` needs empirical tuning. A higher degree captures sharper
-    features but amplifies noise and rounding errors; a lower degree resists
-    noise but resolves less detail. Try a few values and check that the
-    integrals, or the coefficients recovered from them, stay steady.
-    Degrees near len(nodes)-1 are especially sensitive for nodes cut from
-    near the edge of a larger Chebyshev grid. The default works best with
-    weights that vanish smoothly at the interval ends, as SPIDER weights do.
-    In windows near a grid edge, it can still amplify noise strongly for a
-    low weight exponent m (about 6 or less), even with only 20 nodes and
-    especially when the weight is differentiated (k > 0). Above about 100
-    nodes, somewhat larger m can be affected too. In these cases, or with no
-    weight, choose a lower degree.
+    ``degree`` needs empirical tuning, and degrees near len(nodes)-1 are
+    especially sensitive to noise for nodes cut from near the edge of a larger
+    Chebyshev grid. Choose a lower degree than the default if the weight does
+    not vanish smoothly at the interval ends, or if there is no weight. See
+    ``int_arr`` for more advice.
 
     Examples
     --------

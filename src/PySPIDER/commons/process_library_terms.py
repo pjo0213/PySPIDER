@@ -376,16 +376,12 @@ class AbstractDataset(object): # template for structure of all data associated w
     
     dxs: list[float] = None # uniform sample spacing per axis (FinDiff / uniform coords only)
     
-    # Optional per-axis sample coordinates. None, or a list of length
-    # n_dimensions whose entries are 1-D arrays matching the sample count along
-    # that axis (physical sample locations), or None (axis stays uniform
-    # via dxs[i]). Set at construction; FinDiff uses the coordinate array
-    # on that axis. Quadrature scheme choice stays in schemes_and_options.
-    # Setting grids does not select a rule: an axis without one uses
-    # trapezoidal, which ignores these coordinates and assumes uniform samples.
-    # The full clenshaw-curtis and chebyshev-gauss rules check that the samples
-    # match their nodes; choosing a rule that suits the samples is otherwise
-    # up to the caller.
+    # Optional sample coordinates: one entry per axis, either a 1-D array of
+    # physical locations or None for a uniform axis with spacing dxs[i].
+    # Used for derivatives, but does not select a quadrature rule: an axis
+    # without one in schemes_and_options uses trapezoidal, which assumes
+    # uniform samples. Only the full clenshaw-curtis and chebyshev-gauss rules
+    # check that the samples suit the rule.
     grids: list = None
     weight_dxs: list[float] = None
     scalar_weights: list[Weight] = None
@@ -618,14 +614,11 @@ class AbstractDataset(object): # template for structure of all data associated w
         """Integrate a library term with a separable weight over one window.
 
         Weight derivatives use the window's physical support half-widths.
-        The returned integral uses each rule's own measure: spacing one on
-        trapezoidal axes, and the selected interval on mapped or moment-based
-        axes. To express a raw integral in physical coordinates, multiply by
-        each uniform trapezoidal spacing and by the physical-to-rule interval
-        length ratio for each axis integrated in reference coordinates. Use
-        the ratio for this window: if physical widths vary, the corresponding
-        matrix rows need different factors. Axes already integrated over a
-        physical interval need no further factor.
+        The result is not fully in physical units: trapezoidal axes use a
+        spacing of one, so multiply by their sample spacings. If a rule was
+        given a reference interval instead of a physical one, also multiply by
+        the ratio of physical to reference length, which is different for each
+        window if the physical widths vary.
         """
         term_arr = self.eval_term(term, domain, debug)
         if debug:

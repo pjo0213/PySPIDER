@@ -25,10 +25,23 @@ class SRDataset(AbstractDataset):
     Weight derivatives use the physical support half-width even if the rule
     integrates over an explicitly supplied reference interval.
 
-    ``degree`` for ``moment-matching`` needs empirical tuning: see ``int_arr``
-    for the default, and check that the recovered coefficients stay steady
-    when it changes. Set it per axis, for example
+    Try a few values of ``degree`` for ``moment-matching`` and check that the
+    recovered coefficients stay steady, for example
     ``schemes_and_options={0: {'moment-matching': {'degree': 16}}}``.
+    See ``int_arr`` for the default.
+
+    Fields must be real. Complex fields raise an error here, although
+    ``int_arr`` accepts complex values.
+
+    Not all mistakes are caught. Coordinates in ``grids`` must be in order and
+    match the samples, and most misspelled options, such as ``degre``, are
+    ignored without an error.
+
+    For the full Lobatto and Gauss rules, or if you specify ``nodes``,
+    ``grids`` must match the rule's nodes to within 1e-6 of the window length.
+    Single-precision grids can fail this check in small windows. For
+    ``moment-matching``, leave out ``nodes`` to use the window's own
+    coordinates.
 
     Examples
     --------
