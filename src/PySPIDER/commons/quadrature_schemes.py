@@ -400,10 +400,9 @@ def moment_matched_quad_weights(
     axis : int, optional
         Axis of ``weight`` to use.
     degree : int, optional
-        Polynomial degree to match. For n nodes it defaults to
-        min(3*n//4, max(15, n//2)): 9, 15, 20 and 40 for 12, 20, 40 and
-        80 nodes. This is a starting point to tune; see Notes. Values above
-        n-1 are reduced to n-1.
+        Polynomial degree to match. Defaults to half the number of nodes,
+        rounded up, which might require some fiddling; see Notes. Values
+        above len(nodes)-1 are reduced to len(nodes)-1.
 
     Returns
     -------
@@ -424,19 +423,18 @@ def moment_matched_quad_weights(
     omit ``weight.scale``. When combining axis weights yourself, multiply
     the final sum by that scale once. ``int_arr`` does this automatically.
 
-    ``degree`` needs empirical tuning, and degrees near len(nodes)-1 are
-    especially sensitive to noise for nodes cut from near the edge of a larger
-    Chebyshev grid. Choose a lower degree than the default if the weight does
-    not vanish smoothly at the interval ends, or if there is no weight. See
-    ``int_arr`` for more advice.
+    The default ``degree`` might require some fiddling. Degrees near
+    len(nodes)-1 are especially sensitive to noise for nodes cut from near the
+    edge of a larger Chebyshev grid. See ``int_arr`` for when to choose a
+    lower or higher degree than the default.
 
     Examples
     --------
-    Match degree two on four irregular nodes, rather than using the
-    default degree three:
+    Match degree three on four irregular nodes, rather than using the
+    default degree two:
 
     >>> nodes = np.array([-1.0, -0.4, 0.2, 1.0])
-    >>> weights = moment_matched_quad_weights(nodes, -1.0, 1.0, degree=2)
+    >>> weights = moment_matched_quad_weights(nodes, -1.0, 1.0, degree=3)
     >>> print(f"{np.dot(weights, nodes**2):.6f}")
     0.666667
 
@@ -461,7 +459,7 @@ def moment_matched_quad_weights(
 
     if degree is None:
         # Below M - 1, so that windows cut from a larger grid tolerate noise.
-        degree = min(3 * M // 4, max(15, M // 2))
+        degree = (M + 1) // 2  # half the nodes, rounded up
     else:
         # M nodes can match at most M moments (degrees 0 through M - 1).
         degree = min(degree, M - 1)

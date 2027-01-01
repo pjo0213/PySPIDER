@@ -323,19 +323,20 @@ def int_arr(arr, schemes_and_options=None, weight=None, *, domain_local_weight=F
     samples, and most misspelled options, such as ``degre``, are ignored
     without an error.
 
-    Choosing ``degree``: this needs to be tuned empirically. For n samples
-    along the axis, the default is min(3*n//4, max(15, n//2)), which gives 9,
-    15, 20 and 40 for 12, 20, 40 and 80 samples. Values above n-1 are reduced
-    to n-1. A higher degree captures sharper features but amplifies noise and
-    rounding errors, most of all in windows near the edge of a Chebyshev grid.
-    A lower degree resists noise but resolves less detail. Try a few values
-    and check that the integrals or recovered coefficients stay steady.
+    Choosing ``degree``: the default is half the number of samples along the
+    axis, rounded up, e.g., 20 for 40 samples. This might require some
+    fiddling. A higher degree captures sharper features but amplifies noise
+    and rounding errors, most of all in windows near the edge of a Chebyshev
+    grid. A lower degree resists noise but resolves less detail. Try a few
+    values and check that the integrals or recovered coefficients stay steady.
+    For n samples, values above n-1 are reduced to n-1.
 
     The default works best with SPIDER weights, which vanish smoothly at the
-    window ends. Choose a lower degree without a weight, or near a grid edge
-    with a low weight exponent m (about 6 or less), even with only 20 samples
-    and especially when the weight is differentiated (k > 0). Above about 100
-    samples, somewhat larger m can be affected too.
+    window ends. With more than about 30 samples near a grid edge, choose a
+    lower degree without a weight or with a low weight exponent m (about 6 or
+    less), especially when the weight is differentiated (k > 0). Above about
+    100 samples, somewhat larger m can be affected too. With only about 12
+    samples or fewer, a higher degree can be more accurate.
 
     Examples
     --------
@@ -392,12 +393,12 @@ def int_arr(arr, schemes_and_options=None, weight=None, *, domain_local_weight=F
     2.133333
 
     Select a degree explicitly when using moment matching. Here four
-    irregular nodes match polynomials through degree two, rather than
-    using the default degree three:
+    irregular nodes match polynomials through degree three, rather than
+    using the default degree two:
 
     >>> nodes = np.array([-1.0, -0.4, 0.2, 1.0])
     >>> schemes = {0: {"moment-matching": {
-    ...     "nodes": nodes, "interval": [-1.0, 1.0], "degree": 2,
+    ...     "nodes": nodes, "interval": [-1.0, 1.0], "degree": 3,
     ... }}}
     >>> result = int_arr(nodes**2, schemes)
     >>> print(f"{result:.6f}")
