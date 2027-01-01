@@ -406,7 +406,7 @@ class AbstractDataset(object): # template for structure of all data associated w
 
     integrated_terms_tuples: list[tuple[LibraryTerm, Weight, LibraryTerm, TensorWeight]] = None # for tracking parallel domain tasks
 
-    # Per-axis rules and options; see int_arr for all six schemes.
+    # Per-axis rules and options; see int_arr for all four schemes.
     # Omitted axes use trapezoidal. Weights are supplied separately.
     schemes_and_options: dict = field(default_factory=dict)
 
@@ -491,7 +491,9 @@ class AbstractDataset(object): # template for structure of all data associated w
                     raise ValueError("weight support must have positive width")
                 physical_scale = float((g[-1] - g[0]) / (nodes[-1] - nodes[0]))
                 mapped = g[0] + physical_scale * (nodes - nodes[0])
-                if physical_scale <= 0 or not np.allclose(mapped, g, rtol=1e-10, atol=1e-12):
+                # Allow 1e-6 of the window length, as in the full-grid check.
+                tol = 1e-6 * abs(float(g[-1] - g[0]))
+                if physical_scale <= 0 or not np.allclose(mapped, g, rtol=0, atol=tol):
                     raise ValueError(
                         f"axis {i}: {name} nodes must match the domain's physical grid "
                         "under an increasing affine map; use moment-matching for subdomains"
